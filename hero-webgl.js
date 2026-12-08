@@ -330,11 +330,16 @@
   }
 
   let W = 0, H = 0, fboGrad, fboComb, fboShape;
+  const isMobile = window.matchMedia('(max-width: 768px)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth <= 900);
 
   function rsz() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    W = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-    H = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    const maxDpr = isMobile ? 0.85 : 1.25;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const nextW = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const nextH = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (Math.abs(nextW - W) <= 2 && Math.abs(nextH - H) <= 2 && fboGrad) return;
+
+    W = nextW; H = nextH;
     canvas.width = W; canvas.height = H;
 
     [fboGrad, fboComb, fboShape].forEach(f => {
@@ -348,12 +353,41 @@
 
   document.fonts.ready.then(() => { buildTextTex(); });
 
-  let tm = 0, lt = 0;
+  let tm = 0, lt = 0, lastRender = 0;
+  let rafId = null;
+  let isSceneVisible = true;
   const mx = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
   let scr = 0, rnd = 0, ca = 0.044;
   const lerp = (a, b, t) => a + (b - a) * t;
 
+  function startLoop() {
+    if (rafId === null && isSceneVisible && !document.hidden) {
+      lt = performance.now();
+      lastRender = lt;
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
   function frame(now) {
+    if (!isSceneVisible || document.hidden) {
+      rafId = null;
+      return;
+    }
+
+    // Cap mobile WebGL frame rate to ~30fps to prevent thermal throttling and scroll lag
+    if (isMobile && (now - lastRender) < 32) {
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+    lastRender = now;
+
     const dt = Math.min((now - lt) / 1000, 0.05);
     lt = now; tm += dt;
 
@@ -395,14 +429,16 @@
     gl.uniform2f(cU.r, W, H); gl.uniform1f(cU.a, ca);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
 
-  window.addEventListener('mousemove', e => {
-    const r = canvas.getBoundingClientRect();
-    mx.tx = (e.clientX - r.left) / r.width;
-    mx.ty = 1.0 - (e.clientY - r.top) / r.height;
-  });
+  if (!isMobile) {
+    window.addEventListener('mousemove', e => {
+      const r = canvas.getBoundingClientRect();
+      mx.tx = (e.clientX - r.left) / r.width;
+      mx.ty = 1.0 - (e.clientY - r.top) / r.height;
+    }, { passive: true });
+  }
   window.addEventListener('touchmove', e => {
     if (!e.touches[0]) return;
     const t = e.touches[0], r = canvas.getBoundingClientRect();
@@ -410,13 +446,34 @@
     mx.ty = 1.0 - (t.clientY - r.top) / r.height;
   }, { passive: true });
   window.addEventListener('scroll', () => {
+    if (!isSceneVisible) return;
     const scene = document.getElementById('scene');
     if (!scene) return;
     const r = scene.getBoundingClientRect();
     scr = Math.max(0, Math.min(1, -r.top / (r.height * 0.23)));
   }, { passive: true });
-  window.addEventListener('resize', rsz);
+
+  let rszTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rszTimer);
+    rszTimer = setTimeout(rsz, 150);
+  }, { passive: true });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopLoop();
+    else startLoop();
+  });
+
+  const sceneEl = document.getElementById('scene');
+  if (sceneEl && 'IntersectionObserver' in window) {
+    const sceneObs = new IntersectionObserver((entries) => {
+      isSceneVisible = entries[0].isIntersecting;
+      if (isSceneVisible) startLoop();
+      else stopLoop();
+    }, { threshold: 0.01 });
+    sceneObs.observe(sceneEl);
+  }
 
   rsz();
-  requestAnimationFrame(t0 => { lt = t0; requestAnimationFrame(frame); });
+  startLoop();
 })();

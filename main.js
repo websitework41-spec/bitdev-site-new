@@ -151,30 +151,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 5000);
   }
 
-  // ── 6. Contact Form Submission ──
-  const contactForm = document.querySelector('.elementor-form');
-  if (contactForm) {
-    contactForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const submitBtn = contactForm.querySelector('button[type="submit"]');
-      const originalText = submitBtn ? submitBtn.innerText : 'Send';
-
-      if (submitBtn) {
-        submitBtn.innerText = 'Sending...';
-        submitBtn.disabled = true;
-      }
-
-      setTimeout(() => {
-        alert('Thank you! Your message has been sent successfully. We will get back to you shortly.');
-        contactForm.reset();
-        if (submitBtn) {
-          submitBtn.innerText = originalText;
-          submitBtn.disabled = false;
-        }
-      }, 1000);
-    });
-  }
-
   // ── 7. Scroll Animation Observer (fadeInUp) ──
   const animatedElements = document.querySelectorAll('.elementor-invisible');
   const observerOptions = {
@@ -239,29 +215,40 @@ document.addEventListener('DOMContentLoaded', () => {
     statNumbers.forEach(num => counterObserver.observe(num));
   }
 
-  // 3D Tilt & Mouse Spotlight Tracking
-  const tiltCards = document.querySelectorAll('.stat-card, .team-card');
-  tiltCards.forEach(card => {
-    card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      
-      const rotateX = ((y - centerY) / centerY) * -12;
-      const rotateY = ((x - centerX) / centerX) * 12;
+  // 3D Tilt & Mouse Spotlight Tracking (desktop fine pointer only, rAF-throttled)
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const tiltCards = document.querySelectorAll('.stat-card, .team-card');
+    tiltCards.forEach(card => {
+      let tiltRaf = null;
+      card.addEventListener('mousemove', (e) => {
+        if (tiltRaf) return;
+        const clientX = e.clientX;
+        const clientY = e.clientY;
+        tiltRaf = requestAnimationFrame(() => {
+          tiltRaf = null;
+          const rect = card.getBoundingClientRect();
+          const x = clientX - rect.left;
+          const y = clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateX = ((y - centerY) / centerY) * -12;
+          const rotateY = ((x - centerX) / centerX) * 12;
 
-      card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-8px) scale(1.03)`;
-      card.style.setProperty('--mouse-x', `${x}px`);
-      card.style.setProperty('--mouse-y', `${y}px`);
-    });
+          card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-8px) scale(1.03)`;
+          card.style.setProperty('--mouse-x', `${x}px`);
+          card.style.setProperty('--mouse-y', `${y}px`);
+        });
+      }, { passive: true });
 
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)';
+      card.addEventListener('mouseleave', () => {
+        if (tiltRaf) {
+          cancelAnimationFrame(tiltRaf);
+          tiltRaf = null;
+        }
+        card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)';
+      });
     });
-  });
+  }
 
   // ── 9. Deck Metrics Animated Counter Observer ──
   const metricNums = document.querySelectorAll('.metric-num');
@@ -488,7 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (text.includes("service") || text.includes("offer") || text.includes("do you do")) {
         response = "We provide full-suite digital solutions including:<br>• 🌐 <strong>Bespoke Web Engineering</strong> (Custom HTML/JS, Next.js, WebGL 3D)<br>• 🎨 <strong>Visual Identity & Brand Systems</strong> (Logos, Style Guides)<br>• 🛒 <strong>E-Commerce Platforms</strong> (Custom Storefronts, Payment Gateways)<br>• ⚡ <strong>Speed & SEO Optimization</strong><br>• 📱 <strong>Mobile App & UI/UX Design</strong>";
       } else if (text.includes("price") || text.includes("cost") || text.includes("pricing") || text.includes("how much") || text.includes("package") || text.includes("time") || text.includes("timeline") || text.includes("turnaround")) {
-        response = "Our packages start from <strong>$499/mo</strong> for retainer support, <strong>$799</strong> for Visual Identity Systems, <strong>$999</strong> for Bespoke Web Development, up to <strong>$1,499</strong> for Full Brand & Web Experiences. Most custom website projects are completed in <strong>1 to 3 weeks</strong> with 24/7 dedicated support!";
+        response = "All our projects are custom-quoted based on your specific scope and requirements. Most custom website projects are completed in <strong>1 to 3 weeks</strong> with 24/7 dedicated support! Click <strong>Get Proposal</strong> or message us directly on <a href='https://wa.me/923165680511' target='_blank' style='color:#d2ff00;'>WhatsApp</a> for a free quote.";
       } else if (text.includes("ecommerce") || text.includes("e-commerce") || text.includes("shop") || text.includes("store") || text.includes("app")) {
         response = "Yes! We build high-converting custom E-Commerce storefronts with seamless checkout integrations, inventory management, and mobile app UI/UX experiences tailored for maximum sales volume.";
       } else if (text.includes("meeting") || text.includes("book") || text.includes("call") || text.includes("contact") || text.includes("hire") || text.includes("talk")) {
