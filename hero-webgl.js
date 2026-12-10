@@ -361,6 +361,11 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   function startLoop() {
+    if (isMobile) {
+      // On mobile, render a single crisp hero frame to eliminate continuous GPU/battery lag
+      renderFrame(performance.now());
+      return;
+    }
     if (rafId === null && isSceneVisible && !document.hidden) {
       lt = performance.now();
       lastRender = lt;
@@ -375,19 +380,7 @@
     }
   }
 
-  function frame(now) {
-    if (!isSceneVisible || document.hidden) {
-      rafId = null;
-      return;
-    }
-
-    // Cap mobile WebGL frame rate to ~30fps to prevent thermal throttling and scroll lag
-    if (isMobile && (now - lastRender) < 32) {
-      rafId = requestAnimationFrame(frame);
-      return;
-    }
-    lastRender = now;
-
+  function renderFrame(now) {
     const dt = Math.min((now - lt) / 1000, 0.05);
     lt = now; tm += dt;
 
@@ -428,7 +421,15 @@
     gl.uniform1i(cU.tx, 0); gl.uniform1f(cU.t, tm);
     gl.uniform2f(cU.r, W, H); gl.uniform1f(cU.a, ca);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
 
+  function frame(now) {
+    if (!isSceneVisible || document.hidden || isMobile) {
+      rafId = null;
+      return;
+    }
+    lastRender = now;
+    renderFrame(now);
     rafId = requestAnimationFrame(frame);
   }
 
@@ -438,25 +439,22 @@
       mx.tx = (e.clientX - r.left) / r.width;
       mx.ty = 1.0 - (e.clientY - r.top) / r.height;
     }, { passive: true });
+    window.addEventListener('scroll', () => {
+      if (!isSceneVisible) return;
+      const scene = document.getElementById('scene');
+      if (!scene) return;
+      const r = scene.getBoundingClientRect();
+      scr = Math.max(0, Math.min(1, -r.top / (r.height * 0.23)));
+    }, { passive: true });
   }
-  window.addEventListener('touchmove', e => {
-    if (!e.touches[0]) return;
-    const t = e.touches[0], r = canvas.getBoundingClientRect();
-    mx.tx = (t.clientX - r.left) / r.width;
-    mx.ty = 1.0 - (t.clientY - r.top) / r.height;
-  }, { passive: true });
-  window.addEventListener('scroll', () => {
-    if (!isSceneVisible) return;
-    const scene = document.getElementById('scene');
-    if (!scene) return;
-    const r = scene.getBoundingClientRect();
-    scr = Math.max(0, Math.min(1, -r.top / (r.height * 0.23)));
-  }, { passive: true });
 
   let rszTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(rszTimer);
-    rszTimer = setTimeout(rsz, 150);
+    rszTimer = setTimeout(() => {
+      rsz();
+      if (isMobile) renderFrame(performance.now());
+    }, 150);
   }, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
@@ -465,7 +463,7 @@
   });
 
   const sceneEl = document.getElementById('scene');
-  if (sceneEl && 'IntersectionObserver' in window) {
+  if (sceneEl && 'IntersectionObserver' in window && !isMobile) {
     const sceneObs = new IntersectionObserver((entries) => {
       isSceneVisible = entries[0].isIntersecting;
       if (isSceneVisible) startLoop();
@@ -475,5 +473,9 @@
   }
 
   rsz();
+  document.fonts.ready.then(() => {
+    buildTextTex();
+    if (isMobile) renderFrame(performance.now());
+  });
   startLoop();
 })();

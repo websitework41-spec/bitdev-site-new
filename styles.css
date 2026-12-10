@@ -2174,64 +2174,41 @@ footer.site-footer {
   color: #25d366;
 }
 
-/* ── Floating One-Click WhatsApp Button ── */
+/* ── Floating One-Click WhatsApp Button (Right Side) ── */
 #bitdev-whatsapp-float {
   position: fixed;
-  bottom: 28px;
-  left: 28px;
+  bottom: 24px;
+  right: 24px;
   z-index: 999998;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-  animation: chatBounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.whatsapp-trigger-icon-wrap {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: #25d366;
-  border: 2.5px solid #0d0d0d;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(37, 211, 102, 0.45);
-  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(37, 211, 102, 0.4);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
-#bitdev-whatsapp-float:hover .whatsapp-trigger-icon-wrap {
-  transform: scale(1.12) rotate(-5deg);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 32px rgba(37, 211, 102, 0.75);
+#bitdev-whatsapp-float:hover {
+  transform: scale(1.08) translateY(-2px);
+  background: #22c35e;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 6px 20px rgba(37, 211, 102, 0.6);
 }
 
 .whatsapp-trigger-icon {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   fill: #ffffff;
 }
 
-.whatsapp-trigger-label {
-  font-family: var(--font-heading);
-  font-size: 11px;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: #0d0d0d;
-  padding: 4px 10px;
-  border-radius: 14px;
-  border: 1px solid #25d366;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-
+/* ── Performance & Rendering Optimizations ── */
 @media (max-width: 768px) {
   #bitdev-whatsapp-float {
-    bottom: 20px;
-    left: 16px;
-  }
-  .whatsapp-trigger-icon-wrap {
+    bottom: 18px;
+    right: 18px;
     width: 52px;
     height: 52px;
   }
@@ -2239,19 +2216,9 @@ footer.site-footer {
     width: 26px;
     height: 26px;
   }
-}
 
-/* ── Performance & Rendering Optimizations ── */
-.section-light,
-.section-dark,
-.site-footer {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 750px;
-}
-
-@media (max-width: 768px) {
   header.site-header {
-    background: rgba(13, 13, 13, 0.92);
+    background: rgba(13, 13, 13, 0.94);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -2260,6 +2227,19 @@ footer.site-footer {
   .portfolio-card::before,
   .portfolio-card img {
     animation: none !important;
+  }
+
+  .card-bg-blur {
+    filter: none !important;
+    opacity: 0.28;
+    transition: none;
+  }
+
+  .portfolio-card,
+  .deck-card,
+  .stat-card,
+  .testimonial-card {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12) !important;
   }
 }
 
